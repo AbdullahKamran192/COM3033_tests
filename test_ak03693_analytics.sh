@@ -2,6 +2,18 @@
 
 URL=http://localhost:5055
 
+
+# CHECK VARIABLES BEFORE BEGINNING TESTS
+
+if [-z "$L1_IP" ]; then
+	echo "Layer 1 IP not set, please set IP before testing"
+else if [ -z "L3_IP" ]; then
+	echo "Layer 3 IP not set, please set IP before testing."
+else if [ -z "$CW_ID" ]; then
+	echo "CW ID not set, please set ID before testing."
+
+
+
 # test 1 get health
 
 HEALTH_RESPONSE=$(curl -s "$URL/health")
@@ -397,4 +409,30 @@ else:
 '
 
 
+# TEST 15: check HDFS job output exists
 
+JOB_ID=$(echo "$MAPREDUCE_RESPONSE" | python3 -c '
+import json
+import sys
+
+response = json.load(sys.stdin)
+print(response["job_id"])
+)
+
+OUTPUT_PATH=/output/$CW_ID/hadoop/$JOB_ID/results
+
+if "ssh user@$L1_IP "hdfs dfs -test -d $OUTPUT_PATH"; then
+	echo "TEST 15 PASSED: Job output directory exists in HDFS"
+else
+	echo "TEST 15 FAILED: Could not verify job output directory"
+fi
+
+
+# TEST 16: Check jobs successful hdfs output
+
+
+if ssh user@L1_IP "hdfs dfs -test -f $OUTPUT_PATH/_SUCCESS"; then
+	echo "HDFS job completed verified"
+else
+	echo "HDFS job completed not verified"
+fi

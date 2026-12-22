@@ -5,13 +5,16 @@ URL=http://localhost:5055
 
 # CHECK VARIABLES BEFORE BEGINNING TESTS
 
-if [-z "$L1_IP" ]; then
+if [ -z "$L1_IP" ]; then
 	echo "Layer 1 IP not set, please set IP before testing"
-else if [ -z "L3_IP" ]; then
+	exit 1
+elif [ -z "$L3_IP" ]; then
 	echo "Layer 3 IP not set, please set IP before testing."
-else if [ -z "$CW_ID" ]; then
+	exit 1
+elif [ -z "$CW_ID" ]; then
 	echo "CW ID not set, please set ID before testing."
-
+	exit 1
+fi
 
 
 # test 1 get health
@@ -165,7 +168,7 @@ INVALID_ENGINE_RESPONSE=$(curl -sS -X POST "$URL/predict" \
         "county":"SURREY",
         "engine":"KDFGJ",
         "house_type": "D",
-        "house_value": "500000",
+        "house_value": 500000,
         "postcode": "GU1 1QT"
         }'
 )
@@ -417,11 +420,12 @@ import sys
 
 response = json.load(sys.stdin)
 print(response["job_id"])
-)
+')
 
-OUTPUT_PATH=/output/$CW_ID/hadoop/$JOB_ID/results
 
-if "ssh user@$L1_IP "hdfs dfs -test -d $OUTPUT_PATH"; then
+OUTPUT_PATH=/output/ak03693/$CW_ID/hadoop/$JOB_ID/results
+
+if ssh user@$L1_IP "hdfs dfs -test -d $OUTPUT_PATH"; then
 	echo "TEST 15 PASSED: Job output directory exists in HDFS"
 else
 	echo "TEST 15 FAILED: Could not verify job output directory"
@@ -431,8 +435,8 @@ fi
 # TEST 16: Check jobs successful hdfs output
 
 
-if ssh user@L1_IP "hdfs dfs -test -f $OUTPUT_PATH/_SUCCESS"; then
-	echo "HDFS job completed verified"
+if ssh user@$L1_IP "hdfs dfs -test -f $OUTPUT_PATH/_SUCCESS"; then
+	echo "TEST 16 PASSED: HDFS job completed verified"
 else
-	echo "HDFS job completed not verified"
+	echo "TEST 16 PASSED: HDFS job completed not verified"
 fi

@@ -1,9 +1,18 @@
-##!/usr/bin/env bash
+#!/usr/bin/env bash
 
 URL=http://localhost:5055
 
 # Test 6, Invalid engine
-
+INVALID_HOUSE_RESPONSE=$(curl -sS -X POST "$URL/predict" \
+    -H "Content-Type: application/json" \
+    -d '{
+        "county":"SURREY",
+        "engine":"KDFGJ",
+        "house_type": "D",
+        "house_value": "500000",
+        "postcode": "GU1 1QT"
+        }'
+)
 
 
 # Test 7, invalid house value
@@ -15,7 +24,7 @@ INVALID_HOUSE_RESPONSE=$(curl -sS -X POST "$URL/predict" \
 	"engine":"mapreduce",
 	"house_type": "D",
 	"house_value": "dsfg",
-	"postcode": "GU1 5RF"
+	"postcode": "GU1 1QT"
 	}'
 )
 
@@ -44,7 +53,7 @@ INVALID_HOUSE_TYPE_RESPONSE=$(curl -sS -X POST "$URL/predict" \
         "engine":"mapreduce",
         "house_type": "Z",
         "house_value": 500000,
-        "postcode": "GU1 5RF"
+        "postcode": "GU1 1QT"
         }'
 )
 
@@ -69,7 +78,7 @@ INVALID_COUNTY_RESPONSE=$(curl -sS -X POST "$URL/predict" \
         "engine":"mapreduce",
         "house_type": "D",
         "house_value": 500000,
-        "postcode": "GU1 5RF"
+        "postcode": "GU1 1QT"
         }'
 )
 
@@ -79,10 +88,10 @@ import sys
 
 response = json.load(sys.stdin)
 
-if response.get("error") == "" and response.get("status") == "FAILED":
-	print("TEST 9 FAILED: Program did not  validate county.")
+if response.get("status") == "FAILED" and response.get("error") == "Invalid county":
+	print("TEST 9 PASSED: Program caught the incorrect county")
 else:
-	print("TEST 9 PASSED: Program caught the incorrect county.")
+	print("TEST 9 FAILED: Program did not correctly validate county.")
 
 '
 
@@ -95,7 +104,7 @@ EMPTY_COUNTY_RESPONSE=$(curl -sS -X POST "$URL/predict" \
         "engine":"mapreduce",
         "house_type": "D",
         "house_value": 500000,
-        "postcode": "GU1 5RF"
+        "postcode": "GU1 1QT"
         }'
 )
 
@@ -106,7 +115,7 @@ import sys
 
 response = json.load(sys.stdin)
 
-if response.get("error") != "" and response.get("status") == "FAILED":
+if response.get("error") and response.get("status") == "FAILED":
 	print(f"TEST 10 PASSED: Flask Message: {response.get("error")}")
 else:
 	print("TEST 10 FAILED")
@@ -126,7 +135,7 @@ import sys
 
 response = json.load(sys.stdin)
 
-if response.get("error") != "" and response.get("status") == "FAILED":
+if response.get("error") and response.get("status") == "FAILED":
 	print(f"TEST 11 PASSED: Flask Message: {response.get("error")}")
 else:
 	print("TEST 11 FAILED: program did not catch empty input")
@@ -143,7 +152,7 @@ LOWER_CASE_INPUT_RESPONSE=$(curl -sS -X POST "$URL/predict" \
         "engine":"mapreduce",
         "house_type": "d",
         "house_value": 500000,
-        "postcode": "GU1 5RF"
+        "postcode": "GU1 1QT"
         }'
 )
 
@@ -153,7 +162,7 @@ import sys
 
 response = json.load(sys.stdin)
 
-if response.get("status") == "SUCCEEDED"):
+if response.get("status") == "SUCCEEDED":
 	print("TEST 12 PASSED: program dealt with lowercase")
 else:
 	print("TEST 12 FAILED: program did not correct the input")
@@ -169,7 +178,7 @@ IDENTICAL_RESPONSE_ONE=$(curl -sS -X POST "$URL/predict" \
         "engine":"mapreduce",
         "house_type": "D",
         "house_value": 500000,
-        "postcode": "GU1 5RF"
+        "postcode": "GU1 1QT"
         }'
 )
 
@@ -180,7 +189,7 @@ IDENTICAL_RESPONSE_TWO=$(curl -sS -X POST "$URL/predict" \
         "engine":"mapreduce",
         "house_type": "D",
         "house_value": 500000,
-        "postcode": "GU1 5RF"
+        "postcode": "GU1 1QT"
         }'
 )
 
@@ -197,7 +206,7 @@ if response_one.get("results") and response_one.get("results") == response_two.g
 else:
 	print("TEST 13 FAILED: Results did not match")
 
-if response_one.get("job_id") != response_two.get("jon_id") and response_one.get("job_id") != response_two.get("job_id"):
+if response_one.get("job_id") and response_two.get("job_id") and response_one.get("job_id") != response_two.get("job_id"):
 	print("TEST 13 PASSED: Same inputs but different job IDs")
 else:
 	print("TEST 13 FAILED")

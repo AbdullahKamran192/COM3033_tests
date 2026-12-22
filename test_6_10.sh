@@ -3,7 +3,7 @@
 URL=http://localhost:5055
 
 # Test 6, Invalid engine
-INVALID_HOUSE_RESPONSE=$(curl -sS -X POST "$URL/predict" \
+INVALID_ENGINE_RESPONSE=$(curl -sS -X POST "$URL/predict" \
     -H "Content-Type: application/json" \
     -d '{
         "county":"SURREY",
@@ -14,6 +14,18 @@ INVALID_HOUSE_RESPONSE=$(curl -sS -X POST "$URL/predict" \
         }'
 )
 
+echo "$INVALID_ENGINE_RESPONSE" | python3 -c '
+import json
+import sys
+
+response = json.load(sys.stdin)
+
+if response.get("status") == "FAILED" and "engine must be" in response.get("error", ""):
+	print("TEST 6 PASSED: Invalid engine rejected")
+else:
+	print("TEST 6 FAILED: Invalid engine not correctly handled")
+
+'
 
 # Test 7, invalid house value
 

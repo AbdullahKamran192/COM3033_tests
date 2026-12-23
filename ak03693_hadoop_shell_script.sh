@@ -66,7 +66,7 @@ STREAMING_JAR="$HADOOP_HOME/share/hadoop/tools/lib/hadoop-streaming-3.4.1.jar"
 
 hadoop jar "$STREAMING_JAR" \
     -D mapreduce.job.reduces=1 \
-    -files weights_mapper.py,weights_reducer.py,user_inputs.json \
+    -files weights_mapper.py,weights_reducer.py,user_inputs_hadoop.json \
     -input "$INPUT" \
     -output "$WEIGHTS_OUTPUT" \
     -mapper "python3 weights_mapper.py" \
@@ -77,7 +77,7 @@ hdfs dfs -cat "$WEIGHTS_OUTPUT/part-*" > weights.json
 
 hadoop jar "$STREAMING_JAR" \
     -D mapreduce.job.reduces=1 \
-    -files mapper.py,reducer.py,user_inputs.json,weights.json \
+    -files mapper.py,reducer.py,user_inputs_hadoop.json,weights.json \
     -input "$INPUT" \
     -output "$OUTPUT" \
     -mapper "python3 mapper.py" \

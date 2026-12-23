@@ -1,8 +1,18 @@
 #!/usr/bin/env bash
 
-export CW_ID=ak03693
-export L1_IP=10.0.2.90
-export L3_IP=10.0.2.228
+# CHECK VARIABLES BEFORE BEGINNING STARTER CODE CHECKS
+
+if [ -z "$L1_IP" ]; then
+        echo "Layer 1 IP not set, please set export L1_IP. example export L1_IP=10.0.2.90"
+        exit 1
+elif [ -z "$L3_IP" ]; then
+        echo "Layer 3 IP not set, please set export L3_IP.example, export L3_IP=10.0.2.228"
+        exit 1
+elif [ -z "$CW_ID" ]; then
+        echo "CW ID not set, please set export CW_ID.example, export CW_ID=ak03693"
+        exit 1
+fi
+
 
 
 HADOOP=/opt/hadoop-3.4.1/bin
@@ -12,6 +22,9 @@ BACKEND_DIR=/home/user/ak03693_backend_files
 DATASET=/data/new_data/pp-2021.csv
 
 LOCAL_DIR=$(cd "$(dirname "$0")" && pwd)
+
+CONTAINER_NAME=com3033-analytics
+IMAGE_NAME=com3033-analytics:integration-ready
 
 # Make the backend dir, if not exist
 ssh user@$L1_IP "mkdir -p $BACKEND_DIR"
@@ -145,4 +158,39 @@ fi
 
 # Make the wrappers executable
 ssh user@$L1_IP "chmod +x $BACKEND_DIR/ak03693_hadoop_shell_script.sh $BACKEND_DIR/ak03693_pyspark_shell_script.sh"
+
+# Check if Docker container exists and running otherwise create
+
+if docker container inspect "$CONTAINER_NAME" > /dev/null 2>&1; then
+	echo "Container exists"
+	
+	# Check if container is running
+	if docker inspect -f '{{.State.Status}}' "$CONTAINER_NAME" | grep -q "running"; then
+		echo "PASS: The container $CONTAINER_NAME is running."
+	else
+		echo "The container $CONTAINER_NAME is not running."
+
+		echo "Starting container..."
+		
+		if docker start "$CONTAINER_NAME"; then
+			echo "PASSED: container started successfully."
+		else
+			echo "ERROR: container could not be started."
+			exit 1
+		fi
+	fi
+else
+	echo "Container does not exist. Creating container called $CONTAINER_NAME"
+
+	docker run -d \
+		--name "$CONTAINER_NAME"
+		-p 5055:5055 \
+		-e SERVICE_ID="$CW_ID" \
+		-e BACKEND_IP="$L1_IP" \
+		-e BACKEND_USER=user \
+		-e BACKEND_WRAPPER="$BACKEND_DIR/ak03693_hadoop_shell_script.sh" \
+		-e BACKEND_SPARK_WRAPPER="$BACKEND_DIR/ak03693_pyspark_shell_script.sh" \
+		-v "$HOME/.ssh:/root/.ssh:ro" \
+		"$IMAGE_NAME" || exit 1
+fi
 

@@ -17,7 +17,7 @@ LOCAL_DIR=$(cd "$(dirname "$0")" && pwd)
 ssh user@$L1_IP "mkdir -p $BACKEND_DIR"
 
 
-# Check Layer 1 first
+# TEST: Layer 1 first
 
 echo "Checking layer 1..."
 
@@ -28,8 +28,23 @@ else
 	exit 1
 fi
 
-# CHECK 2: Check hadoop, hdfs, yarn and spark
+# TEST : Check hadoop, hdfs, yarn and spark
+ssh user@$L1_IP "jps"
 
+ssh user@$L1_IP "$HADOOP/hdfs dfs -ls /"
+
+ssh user@$L1_IP "$HADOOP/yarn node -list"
+
+ssh user@$L1_IP "$SPARK/spark-submit --version"
+
+# TEST: check dataset exist in hadoop hdfs
+
+if ssh user@$L1_IP "$HADOOP/hdfs dfs -test -f $DATASET"; then
+	echo "PASS: Dataset exists in HDFS"
+else
+	echo "ERROR: Dataset missing from hdfs"
+	exit 1
+fi
 
 
 # TEST : Check backend analytics files...."

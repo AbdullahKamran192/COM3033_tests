@@ -18,7 +18,7 @@ fi
 HADOOP=/opt/hadoop-3.4.1/bin
 SPARK=/opt/spark/bin
 
-BACKEND_DIR=/home/user/ak03693_backend_files
+BACKEND_DIR="/home/user/com3033-week7-analytics/$CW_ID"
 DATASET=/data/new_data/pp-2021.csv
 
 LOCAL_DIR=$(cd "$(dirname "$0")" && pwd)
@@ -182,8 +182,8 @@ if docker container inspect "$CONTAINER_NAME" > /dev/null 2>&1; then
 else
 	echo "Container does not exist. Creating container called $CONTAINER_NAME"
 
-	docker run -d \
-		--name "$CONTAINER_NAME"
+	if docker run -d \
+		--name "$CONTAINER_NAME" \
 		-p 5055:5055 \
 		-e SERVICE_ID="$CW_ID" \
 		-e BACKEND_IP="$L1_IP" \
@@ -191,6 +191,14 @@ else
 		-e BACKEND_WRAPPER="$BACKEND_DIR/ak03693_hadoop_shell_script.sh" \
 		-e BACKEND_SPARK_WRAPPER="$BACKEND_DIR/ak03693_pyspark_shell_script.sh" \
 		-v "$HOME/.ssh:/root/.ssh:ro" \
-		"$IMAGE_NAME" || exit 1
+		"$IMAGE_NAME"; then
+		
+		echo "PASS: Container created and started"
+	else
+		echo "ERROR: Container could not be created or started"
+		exit 1
+	fi
+
+	
 fi
 

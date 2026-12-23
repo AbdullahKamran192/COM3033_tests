@@ -1,4 +1,4 @@
-##!/usr/bin/env bash
+#!/usr/bin/env bash
 
 URL=http://localhost:5055
 
@@ -6,16 +6,18 @@ URL=http://localhost:5055
 # CHECK VARIABLES BEFORE BEGINNING TESTS
 
 if [ -z "$L1_IP" ]; then
-	echo "Layer 1 IP not set, please set IP before testing"
+	echo "Layer 1 IP not set, please set export L1_IP before testing. example export L1_IP=10.0.2.90"
 	exit 1
 elif [ -z "$L3_IP" ]; then
-	echo "Layer 3 IP not set, please set IP before testing."
+	echo "Layer 3 IP not set, please set export L3_IP before testing.example, export L3_IP=10.0.2.228"
 	exit 1
 elif [ -z "$CW_ID" ]; then
-	echo "CW ID not set, please set ID before testing."
+	echo "CW ID not set, please set export CW_ID before testing.example, export CW_ID=ak03693"
 	exit 1
 fi
 
+
+echo $L1_IP
 
 # test 1 get health
 
@@ -27,10 +29,11 @@ echo "Response is ... "
 echo $HEALTH_RESPONSE | python3 -c '
 import json
 import sys
+import os
 
 response = json.load(sys.stdin)
 
-if response["service_id"] == "ak03693" and response["status"] == "ok":
+if response["service_id"] == os.environ.get("CW_ID") and response["status"] == "ok":
 	print("TEST 1: service id and status PASSED")
 else:
 	print("TEST 1: service id and status FAILED")
@@ -425,7 +428,7 @@ print(response["job_id"])
 
 OUTPUT_PATH=/output/ak03693/$CW_ID/hadoop/$JOB_ID/results
 
-if ssh user@$L1_IP "hdfs dfs -test -d $OUTPUT_PATH"; then
+if ssh user@$L1_IP "/opt/hadoop-3.4.1/bin/hdfs dfs -test -d $OUTPUT_PATH"; then
 	echo "TEST 15 PASSED: Job output directory exists in HDFS"
 else
 	echo "TEST 15 FAILED: Could not verify job output directory"
@@ -435,8 +438,8 @@ fi
 # TEST 16: Check jobs successful hdfs output
 
 
-if ssh user@$L1_IP "hdfs dfs -test -f $OUTPUT_PATH/_SUCCESS"; then
+if ssh user@$L1_IP "/opt/hadoop-3.4.1/bin/hdfs dfs -test -f $OUTPUT_PATH/_SUCCESS"; then
 	echo "TEST 16 PASSED: HDFS job completed verified"
 else
-	echo "TEST 16 PASSED: HDFS job completed not verified"
+	echo "TEST 16 FAILED: HDFS job completed not verified"
 fi

@@ -4,19 +4,130 @@ export CW_ID=ak03693
 export L1_IP=10.0.2.90
 export L3_IP=10.0.2.228
 
-echo "$L3_IP"
+
+HADOOP=/opt/hadoop-3.4.1/bin
+SPARK=/opt/spark/bin
+
+BACKEND_DIR=/home/user/ak03693_backend_files
+DATASET=/data/new_data/pp-2021.csv
+
+LOCAL_DIR=$(cd "$(dirname "$0")" && pwd)
+
+# Make the backend dir, if not exist
+ssh user@$L1_IP "mkdir -p $BACKEND_DIR"
 
 
 # Check Layer 1 first
 
-ssh "user@$L1_IP" '
-	jps
-	/opt/hadoop-3.4.1/bin/hdfs dfs -ls /
-'
+echo "Checking layer 1..."
 
-echo "Back to layer 2"
+if ssh -o BatchMode=yes user@$L1_IP "echo Connected"; then
+	echo "Layer 1 connection successful"
+else
+	echo "ERROR: can not connect to layer 1"
+	exit 1
+fi
+
+# CHECK 2: Check hadoop, hdfs, yarn and spark
 
 
-ls -l ~/com3033-week7-analytics/$CW_ID/run_mean_job.sh
 
-docker ps -a --filter name=com3033-analytics
+# TEST : Check backend analytics files...."
+
+if ssh user@$L1_IP "test -f $BACKEND_DIR/mapper.py"; then
+	echo "PASS: mapper.py exists"
+else
+	echo "mapper.py is missing. Attemping to copy..."
+	
+	if scp "$LOCAL_DIR/mapper.py" user@$L1_IP:$BACKEND_DIR/; then
+		echo "mapper.py successfully copied"
+	else
+		echo "ERROR: Could not copy mapper.py to backend dir"
+		exit 1
+	fi
+fi
+
+
+if ssh user@$L1_IP "test -f $BACKEND_DIR/reducer.py"; then
+        echo "PASS: reducer.py exists"
+else
+        echo "reducer.py is missing. Attemping to copy..."
+           
+        if scp "$LOCAL_DIR/reducer.py" user@$L1_IP:$BACKEND_DIR/; then
+                echo "reducer.py successfully copied"
+        else
+                echo "ERROR: Could not copy reducer.py to backend dir"
+                exit 1
+        fi
+fi
+
+if ssh user@$L1_IP "test -f $BACKEND_DIR/weights_mapper.py"; then
+        echo "PASS: weights_mapper.py exists"
+else
+        echo "weights_mapper.py is missing. Attemping to copy..."
+
+        if scp "$LOCAL_DIR/weights_mapper.py" user@$L1_IP:$BACKEND_DIR/; then
+                echo "weights_mapper.py successfully copied"
+        else
+                echo "ERROR: Could not copy weights_mapper.py to backend dir"
+                exit 1
+        fi
+fi
+
+if ssh user@$L1_IP "test -f $BACKEND_DIR/weights_reducer.py"; then
+        echo "PASS: weights_reducer.py exists"
+else
+        echo "weights_reducer.py is missing. Attemping to copy..."
+
+        if scp "$LOCAL_DIR/weights_reducer.py" user@$L1_IP:$BACKEND_DIR/; then
+                echo "weights_reducer.py successfully copied"
+        else
+                echo "ERROR: Could not copy weights_reducer.py to backend dir"
+                exit 1
+        fi
+fi
+
+
+if ssh user@$L1_IP "test -f $BACKEND_DIR/local_spark_practise.py"; then
+        echo "PASS: local_spark_practise.py exists"
+else
+        echo "local_spark_practise.py is missing. Attemping to copy..."
+
+        if scp "$LOCAL_DIR/local_spark_practise.py" user@$L1_IP:$BACKEND_DIR/; then
+                echo "local_spark_practise.py successfully copied"
+        else
+                echo "ERROR: Could not copy local_spark_practise.py to backend dir"
+                exit 1
+        fi
+fi
+
+
+if ssh user@$L1_IP "test -f $BACKEND_DIR/ak03693_hadoop_shell_script.sh"; then
+        echo "PASS: ak03693_hadoop_shell_script.sh exists"
+else
+        echo "ak03693_hadoop_shell_script.sh is missing. Attemping to copy..."
+
+        if scp "$LOCAL_DIR/ak03693_hadoop_shell_script.sh" user@$L1_IP:$BACKEND_DIR/; then
+                echo "ak03693_hadoop_shell_script.sh successfully copied"
+        else
+                echo "ERROR: Could not copy ak03693_hadoop_shell_script.sh to backend dir"
+                exit 1
+        fi
+fi
+
+if ssh user@$L1_IP "test -f $BACKEND_DIR/ak03693_pyspark_shell_script.sh"; then
+        echo "PASS: ak03693_pyspark_shell_script.sh exists"
+else
+        echo "ak03693_pyspark_shell_script.sh is missing. Attemping to copy..."
+
+        if scp "$LOCAL_DIR/ak03693_pyspark_shell_script.sh" user@$L1_IP:$BACKEND_DIR/; then
+                echo "ak03693_pyspark_shell_script.sh successfully copied"
+        else
+                echo "ERROR: Could not copy ak03693_pyspark_shell_script.sh to backend dir"
+                exit 1
+        fi
+fi
+
+# Make the wrappers executable
+ssh user@$L1_IP "chmod +x $BACKEND_DIR/ak03693_hadoop_shell_script.sh $BACKEND_DIR/ak03693_pyspark_shell_script.sh"
+
